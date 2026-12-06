@@ -54,6 +54,9 @@ class RegularFuelVolumeController extends Controller
 
         $query->orderBy($sortBy, $sortDirection);
 
+        // Exclude records that have a null value in any field
+        $query->whereNotNull((new RegularFuelVolume)->getFillable());
+
         $records = $query->paginate($perPage);
 
         return response()->json($records);
