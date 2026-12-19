@@ -1418,8 +1418,19 @@ class SftFileProcessorService
             mkdir($backupDir, 0755, true);
         }
         $filesMoved = 0;
+        $mirrorDir = rtrim(env('POS_MIRROR_PATH', '/home/u424211868/dashboard/current/pos/data/trx/receive'), '/');
+        $mirrorReady = is_dir($mirrorDir) || @mkdir($mirrorDir, 0755, true);
+        if (!$mirrorReady) {
+            $errors[] = "Cannot create mirror directory: {$mirrorDir}";
+        }
         foreach ($files as $fileInfo) {
             if (file_exists($fileInfo['path'])) {
+                // Copy to mirror directory before moving to backup (skip if it is the same folder)
+                if ($mirrorReady && realpath($mirrorDir) !== realpath(dirname($fileInfo['path']))
+                    && !@copy($fileInfo['path'], "{$mirrorDir}/" . $fileInfo['name'])) {
+                    $errors[] = "Could not copy file to mirror directory: {$fileInfo['name']}";
+                }
+
                 $dest = "{$backupDir}/" . $fileInfo['name'];
                 if (rename($fileInfo['path'], $dest)) {
                     $filesMoved++;

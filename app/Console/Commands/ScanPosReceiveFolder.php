@@ -105,11 +105,36 @@ class ScanPosReceiveFolder extends Command
 
         $dest = $destDir . '/' . $filename;
 
+        $this->copyToMirror($src, $filename);
+
         if (!rename($src, $dest)) {
             $this->warn("Cannot move {$filename} to backup.");
             return null;
         }
 
         return $dest;
+    }
+
+    /**
+     * Copy a file into POS_MIRROR_PATH before it is moved to backup.
+     * A failed copy is logged as a warning and never blocks the move.
+     */
+    private function copyToMirror(string $src, string $filename): void
+    {
+        $mirrorDir = rtrim(env('POS_MIRROR_PATH', '/home/u424211868/dashboard/current/pos/data/trx/receive'), '/');
+
+        if (!is_dir($mirrorDir) && !@mkdir($mirrorDir, 0755, true)) {
+            $this->warn("Cannot create mirror directory: {$mirrorDir}");
+            return;
+        }
+
+        // Never copy a file onto itself (mirror dir == receive dir)
+        if (realpath($mirrorDir) === realpath(dirname($src))) {
+            return;
+        }
+
+        if (!@copy($src, $mirrorDir . '/' . $filename)) {
+            $this->warn("Cannot copy {$filename} to mirror directory.");
+        }
     }
 }
